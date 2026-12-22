@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>CodeLens AI — Game Dev</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--side:#17171c;--line:#34343d;--text:#f3f3f5;--muted:#a1a1aa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Arial}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.shell{display:flex;min-height:100vh}.sidebar{width:270px;background:var(--side);padding:14px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.sidebar.closed{display:none}.sidehead,.top,.composebar{display:flex;align-items:center;gap:10px}.sidehead{justify-content:space-between}
+.brand{font-weight:700}.logo{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#8ea7ff,#6bd8c8);color:#111;margin-right:8px}
+.btn,.history button,.newchat{background:transparent;border:1px solid transparent;border-radius:10px;padding:10px;text-align:left}
+.btn:hover,.history button:hover,.newchat:hover{background:#292930}.newchat{border-color:#393943}
+.caption{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:10px 5px 0}
+.history{display:flex;flex-direction:column;gap:3px;overflow:auto}.history button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 4px;color:var(--muted);font-size:11px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh}.top{height:60px;padding:0 18px;border-bottom:1px solid #292930}
+.muted{color:var(--muted);font-size:12px}.right{margin-left:auto}.content{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:30px 16px}
+.welcome{margin:auto 0 28px;text-align:center;max-width:700px}.welcome h1{font-size:29px;margin:0 0 8px}.welcome p{color:var(--muted)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.quick button,.tool{background:#1e1e25;border:1px solid #3a3a45;border-radius:18px;padding:8px 12px;font-size:12px}
+.quick button:hover,.tool:hover{background:#30303a}.messages{width:min(780px,100%);display:flex;flex-direction:column;gap:20px}
+.msg{display:flex;gap:12px;align-items:flex-start}.avatar{width:30px;height:30px;border-radius:50%;background:#292b38;display:grid;place-items:center;flex-shrink:0}
+.bubble{white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 0}.msg.user{justify-content:flex-end}.msg.user .bubble{background:#26262e;border:1px solid #393943;border-radius:17px;padding:11px 15px}
+.msg.user .avatar{order:2}.composerwrap{width:min(780px,calc(100% - 24px));margin:0 auto 20px}
+.composer{background:#1d1d23;border:1px solid #42424c;border-radius:24px;padding:10px 12px}
+.composer textarea{display:block;width:100%;resize:none;min-height:38px;max-height:160px;background:transparent;border:0;outline:0;color:white;padding:7px}
+.composebar{gap:6px}.tool{border-color:transparent;color:#ddd}.spacer{flex:1}
+.send{background:#f1f1f3;color:#111;border:0;border-radius:50%;width:36px;height:36px;font-size:19px}.send:disabled{opacity:.45;cursor:not-allowed}
+.hint{text-align:center;color:#777;font-size:11px;margin-top:8px}.hidden{display:none!important}
+.status{font-size:12px;color:#a1a1aa;text-align:center;margin:7px 0}.error{color:#ff9999}
+@media(max-width:700px){.sidebar{position:fixed;z-index:5;top:0;bottom:0;box-shadow:8px 0 35px #0009}.welcome h1{font-size:23px}.content{padding:20px 12px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar closed" id="sidebar" aria-label="Histórico">
+ <div class="sidehead"><div class="brand"><span class="logo">⌁</span>CodeLens AI</div><button class="btn" id="close" type="button">◧</button></div>
+ <button class="newchat" id="new">＋ &nbsp; Nova conversa</button>
+ <div class="caption">Suas conversas</div><nav class="history" id="history"></nav>
+ <div class="foot">Histórico salvo neste navegador.<br>CodeLens AI • Game Dev</div>
+</aside>
+<main class="main">
+ <header class="top"><button class="btn" id="open" type="button">☰</button><b>CodeLens AI</b><span class="muted">Game Dev • IA conectada</span><button class="btn right" id="newtop" type="button">✚</button></header>
+ <section class="content" id="content">
+  <div class="welcome" id="welcome"><h1>Seu laboratório de desenvolvimento de jogos</h1>
+   <p>Converse com uma IA sobre Roblox, Unity, Godot, Unreal e desenvolvimento de jogos.</p>
+   <div class="quick">
+    <button data-q="Analise este projeto e procure bugs comuns de gameplay e desempenho.">Analisar bugs</button>
+    <button data-q="Como posso investigar quedas de FPS neste jogo?">Otimizar FPS</button>
+    <button data-q="Ajude-me a identificar a engine e a linguagem deste código.">Identificar engine</button>
+   </div>
+  </div>
+  <div class="messages" id="messages"></div>
+ </section>
+ <div class="composerwrap">
+  <form class="composer" id="form">
+   <textarea id="question" rows="1" placeholder="Envie uma mensagem ao CodeLens..." autocomplete="off"></textarea>
+   <div class="composebar"><span class="muted">Respostas geradas por IA</span><span class="spacer"></span><button class="send" id="send" type="submit" aria-label="Enviar">↑</button></div>
+  </form>
+  <div class="status" id="status" role="status"></div>
+  <div class="hint">Não envie senhas, dados pessoais ou informações confidenciais.</div>
+ </div>
+</main>
+</div>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const KEY = "codelens_history_v8";
+ let chats = [];
+ let current = null;
+ let busy = false;
+ try { const saved = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(saved)) chats = saved; } catch {}
+ function save(){ try{localStorage.setItem(KEY,JSON.stringify(chats));}catch{} }
+ function active(){return chats.find(c=>c.id===current);}
+ function bubble(role,text){
+   const row=document.createElement("div"); row.className="msg "+(role==="user"?"user":"ai");
+   const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"Você":"⌁";
+   const body=document.createElement("div");body.className="bubble";body.textContent=text;
+   if(role==="user")row.append(body,avatar);else row.append(avatar,body);
+   $("messages").append(row);
+ }
+ function render(){
+   const chat=active();$("messages").replaceChildren();
+   $("welcome").classList.toggle("hidden",!!(chat&&chat.messages.length));
+   if(chat)chat.messages.forEach(m=>bubble(m.role,m.text));
+   $("history").replaceChildren();
+   chats.forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent="◦  "+c.title;b.onclick=()=>{current=c.id;render();$("sidebar").classList.add("closed");};$("history").append(b);});
+   $("content").scrollTop=$("content").scrollHeight;
+ }
+ function createChat(){const c={id:Date.now()+"-"+Math.random().toString(36).slice(2),title:"Nova conversa",messages:[]};chats.unshift(c);current=c.id;save();render();return c;}
+ function add(role,text){let c=active()||createChat();c.messages.push({role,text:String(text)});if(role==="user"&&c.title==="Nova conversa")c.title=String(text).replace(/\s+/g," ").slice(0,36);save();render();}
+ async function sendNow(){
+   if(busy)return;
+   const q=$("question").value.trim();if(!q)return;
+   if(!active())createChat();
+   const chat=active();
+   add("user",q);$("question").value="";$("question").style.height="auto";
+   busy=true;$("send").disabled=true;$("status").textContent="A IA está pensando...";$("status").className="status";
+   try{
+     const history=chat.messages.slice(-20).map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.text}));
+     const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok)throw new Error(data.error||"Não foi possível obter uma resposta do servidor.");
+     add("assistant",data.reply||"A IA não retornou texto. Tente novamente.");
+     $("status").textContent="";
+   }catch(err){
+     $("status").textContent="Erro: "+err.message;
+     $("status").className="status error";
+     add("assistant","Não consegui conectar à IA. Confira se o servidor está publicado e configurado com a chave da API. Detalhe: "+err.message);
+   }finally{busy=false;$("send").disabled=false;$("question").focus();}
+ }
+ $("form").addEventListener("submit",e=>{e.preventDefault();sendNow();});
+ $("question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendNow();}});
+ $("question").addEventListener("input",()=>{$("question").style.height="auto";$("question").style.height=Math.min($("question").scrollHeight,160)+"px";});
+ $("new").onclick=$("newtop").onclick=()=>{createChat();$("question").focus();};
+ $("open").onclick=()=>$("sidebar").classList.remove("closed");
+ $("close").onclick=()=>$("sidebar").classList.add("closed");
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{$("question").value=b.dataset.q;sendNow();}));
+ if(chats.length)current=chats[0].id;render();
+})();
+</script>
+</body>
+</html>
